@@ -29,6 +29,14 @@ import podcastparser
 
 
 class TestPodcastparser:
+    @pytest.mark.parametrize("date", [
+        '2003-12-13T18:30:02.1Z',
+        '2003-12-14T00:00:02.123456789+05:30',
+        '2003-12-13T15:00:02.123-03:30',
+    ])
+    def test_fractional_atom_pubdate(self, date):
+        assert podcastparser.parse_pubdate(date) == 1071340202
+
     # test RSS parsing
     @pytest.mark.parametrize("rss_filename", glob.glob(os.path.join('tests', 'data', '*.rss')))
     def test_parse_rss(self, rss_filename):

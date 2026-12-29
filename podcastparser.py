@@ -714,7 +714,7 @@ def parse_pubdate(text):
     try:
         parsed = time.strptime(text[:19], '%Y-%m-%dT%H:%M:%S')
         if parsed is not None:
-            m = re.match(r'^(?:Z|([+-])([0-9]{2})[:]([0-9]{2}))$', text[19:])
+            m = re.match(r'^(?:\.[0-9]+)?(?:Z|([+-])([0-9]{2})[:]([0-9]{2}))$', text[19:])
             if m:
                 parsed = list(iter(parsed))
                 if m.group(1):
