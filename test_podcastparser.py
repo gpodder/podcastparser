@@ -29,6 +29,53 @@ import podcastparser
 
 
 class TestPodcastparser:
+    def test_rss_xml_base_scope(self):
+        feed = """<rss xml:base="season1/">
+          <channel xml:base="episodes/">
+            <title>Podcast</title>
+            <link xml:base="homepage/">index.html</link>
+            <item xml:base="specials/">
+              <title>One</title>
+              <enclosure xml:base="../audio/" url="one.mp3"/>
+            </item>
+            <item>
+              <title>Two</title>
+              <enclosure url="two.mp3"/>
+            </item>
+          </channel>
+        </rss>"""
+        parsed = podcastparser.parse('https://podcasts.example/feeds/feed.xml',
+                                     io.StringIO(feed))
+        assert parsed['link'] == 'https://podcasts.example/feeds/season1/episodes/homepage/index.html'
+        assert [ep['enclosures'][0]['url'] for ep in parsed['episodes']] == [
+            'https://podcasts.example/feeds/season1/episodes/audio/one.mp3',
+            'https://podcasts.example/feeds/season1/episodes/two.mp3',
+        ]
+
+    def test_atom_xml_base_scope(self):
+        feed = """<feed xmlns="http://www.w3.org/2005/Atom" xml:base="../catalog/">
+          <title>Podcast</title>
+          <icon xml:base="artwork/">icon.png</icon>
+          <entry xml:base="s1/">
+            <title>One</title>
+            <id>urn:example:one</id>
+            <link xml:base="audio/" rel="enclosure" href="one.mp3"/>
+            <link rel="alternate" href="one.html"/>
+          </entry>
+          <entry>
+            <title>Two</title>
+            <id>urn:example:two</id>
+            <link rel="enclosure" href="two.mp3"/>
+          </entry>
+        </feed>"""
+        parsed = podcastparser.parse('https://podcasts.example/feeds/feed.xml',
+                                     io.StringIO(feed))
+        first, second = parsed['episodes']
+        assert parsed['cover_url'] == 'https://podcasts.example/catalog/artwork/icon.png'
+        assert first['enclosures'][0]['url'] == 'https://podcasts.example/catalog/s1/audio/one.mp3'
+        assert first['link'] == 'https://podcasts.example/catalog/s1/one.html'
+        assert second['enclosures'][0]['url'] == 'https://podcasts.example/catalog/two.mp3'
+
     # test RSS parsing
     @pytest.mark.parametrize("rss_filename", glob.glob(os.path.join('tests', 'data', '*.rss')))
     def test_parse_rss(self, rss_filename):
