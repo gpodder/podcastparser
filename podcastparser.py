@@ -56,12 +56,6 @@ class Target(object):
         pass
 
 
-class RSS(Target):
-    def start(self, handler, attrs):
-        if 'xml:base' in attrs.keys():
-            handler.set_base(attrs.get('xml:base'))
-
-
 class PodcastItem(Target):
     def end(self, handler, text):
         by_published = lambda entry: entry.get('published')
@@ -737,7 +731,7 @@ def parse_pubdate(text):
 # If you modify the mapping, don't forget to also update the documentation
 # section "Supported XML Elements and Attributes" in doc/index.rst
 MAPPING = {
-    'rss': RSS(),
+    'rss': Target(),
     'rss/channel': PodcastItem(),
     'rss/channel/title': PodcastAttr('title', squash_whitespace),
     'rss/channel/link': PodcastAttrRelativeLink('link'),
@@ -839,6 +833,7 @@ class PodcastHandler(sax.handler.ContentHandler):
         self.url = url
         self.max_episodes = max_episodes
         self.base = url
+        self._base_stack = []
         self.text = None
         self.episodes = []
         self.data = {
@@ -847,9 +842,6 @@ class PodcastHandler(sax.handler.ContentHandler):
         }
         self.path_stack = []
         self.namespace = None
-
-    def set_base(self, base):
-        self.base = base
 
     def set_podcast_attr(self, key, value):
         self.data[key] = value
@@ -959,6 +951,10 @@ class PodcastHandler(sax.handler.ContentHandler):
                 locator=self._locator,
             )
         self.path_stack.append(name)
+        self._base_stack.append(self.base)
+        base = attrs.get('xml:base')
+        if base is not None:
+            self.base = urlparse.urljoin(self.base, base)
 
         target = MAPPING.get('/'.join(self.path_stack))
         if target is not None:
@@ -979,6 +975,7 @@ class PodcastHandler(sax.handler.ContentHandler):
 
         if self.namespace is not None:
             self.namespace = self.namespace.parent
+        self.base = self._base_stack.pop()
         self.path_stack.pop()
 
 
